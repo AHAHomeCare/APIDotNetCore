@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ESAPAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bc7a524216db10d7877eb1c7317f4fdee2bf44d8")]
 [assembly: System.Reflection.AssemblyProductAttribute("ESAPAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ESAPAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
