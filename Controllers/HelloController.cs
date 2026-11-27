@@ -1,51 +1,33 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+
 namespace ESAPAPI.Controllers
 {
     [ApiController]
-    [Route("[Controller]/[Action]")]
-    public class HelloController :ControllerBase
+    [Route("[controller]/[action]")]
+    [Route("api/v1/[controller]/[action]")]
+    public class HelloController : ControllerBase
     {
         [HttpGet]
-        public IActionResult today()
-        {
-            return new JsonResult(new 
-            {
-                status =200,
-                message ="Welcome",
-                version ="1.0"
-            });
-        }
-        [HttpGet]
-        public IActionResult tomorrow()
-        {
-            return new JsonResult(new 
-            {
-                status =200,
-                message ="Welcome tomorrow",
-                version ="1.0"
-            });
-        }
-        [HttpPost]
-        public IActionResult nextday()
-        {
-            return new JsonResult(new 
-            {
-                status =200,
-                message ="Welcome nextday",
-                version ="1.0"
-            });
-        }
-         [HttpPost]
-        public IActionResult newscategory([FromBody] string key)
-        {
-            return new JsonResult(new 
-            {
-                status =200,
-                message =$"Welcome nextday{key}",
-                version ="1.0"
-            });
-        }
-         
+        public IActionResult today() =>
+            Ok(new { message = "Welcome", version = "1.0" });
 
+        [HttpGet]
+        public IActionResult tomorrow() =>
+            Ok(new { message = "Welcome tomorrow", version = "1.0" });
+
+        [HttpPost]
+        public IActionResult nextday() =>
+            Ok(new { message = "Welcome nextday", version = "1.0" });
+
+        [HttpPost]
+        public IActionResult newscategory([FromBody] NewsCategoryRequest request) =>
+            Ok(new { message = $"Welcome nextday{request.Key.Trim()}", version = "1.0" });
+
+        public sealed class NewsCategoryRequest
+        {
+            [Required]
+            public string Key { get; init; } = "";
+        }
     }
 }

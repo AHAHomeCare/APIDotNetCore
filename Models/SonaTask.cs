@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace ESAPAPI.Models
 {
-    public class SonaTask    {
+    public class SonaTask
+    {
         [Key]
         public int Id { get; set; }
 
@@ -12,5 +13,7 @@ namespace ESAPAPI.Models
 
         [MaxLength(500)]
         public string? Description { get; set; }
+
+        public bool IsDone { get; set; }
     }
 }

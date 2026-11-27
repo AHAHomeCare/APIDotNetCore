@@ -1,57 +1,52 @@
+using System.ComponentModel.DataAnnotations;
+using ESAPAPI.Data;
+using ESAPAPI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ESAPAPI.Models;
-using ESAPAPI.Data;
-namespace ESAPAPI.Controllers
+
+namespace ESAPAPI.Controllers;
+
+[ApiController]
+[Route("[controller]/[action]")]
+[Route("api/v1/[controller]/[action]")]
+public sealed class NewsController(AppDbContext context) : ControllerBase
 {
-    [ApiController]
-    [Route("[Controller]/[Action]")]
-    public class NewsController :ControllerBase
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        private readonly AppDbContext _context;
-        public NewsController(AppDbContext context)
-        {
-            this._context = context;
-        }
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            try
-            {
-             var data = await _context.News
-                .AsNoTracking()
-                .ToListAsync();
-
-                return Ok(new
-                {
-                    status = 200,
-                    message ="OK",
-                    data = data
-                });
-            }
-            catch(Exception e)
-            {
-                 return Ok(new
-                {
-                    status = 200,
-                    message = e.Message,
-                    data = new List<News>()
-                });
-            }
-        }
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] News model)
-        {
-            _context.News.Add(model);
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                status = 200,
-                message = "Insert Success",
-                data = model
-            });
-        }
+        var news = await context.News.AsNoTracking()
+            .Select(item => new NewsResponse(item.Id, item.Name, item.Description, item.Content))
+            .ToListAsync(cancellationToken);
+        return Ok(news);
     }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateNewsRequest request, CancellationToken cancellationToken)
+    {
+        var news = new News
+        {
+            Name = request.Name.Trim(),
+            Description = request.Description,
+            Content = request.Content
+        };
+
+        context.News.Add(news);
+        await context.SaveChangesAsync(cancellationToken);
+        return StatusCode(StatusCodes.Status201Created,
+            new NewsResponse(news.Id, news.Name, news.Description, news.Content));
+    }
+
+    public sealed class CreateNewsRequest
+    {
+        [Required, MaxLength(100)]
+        public string Name { get; init; } = "";
+
+        [MaxLength(500)]
+        public string? Description { get; init; }
+
+        [MaxLength(5000)]
+        public string? Content { get; init; }
+    }
+
+    public sealed record NewsResponse(int Id, string Name, string? Description, string? Content);
 }

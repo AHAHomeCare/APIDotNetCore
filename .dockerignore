@@ -9,3 +9,5 @@
 **/*.pdb
 README.md
 Manual/
+appsettings.Local.json
+esap.db

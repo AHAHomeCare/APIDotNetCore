@@ -17,6 +17,5 @@ ENV ASPNETCORE_URLS=http://0.0.0.0:10000
 EXPOSE 10000
 
 COPY --from=build /app/publish .
-COPY --from=build /src/esap.db ./esap.db
 
 ENTRYPOINT ["dotnet", "ESAPAPI.dll"]
