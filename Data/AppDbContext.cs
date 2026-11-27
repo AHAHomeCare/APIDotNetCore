@@ -13,6 +13,7 @@ namespace ESAPAPI.Data
 
         public DbSet<NewsCategory> NewsCategories
             { get; set; }
+        public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
         public DbSet<SonaTask> SonaTasks
             { get; set; }
     }
