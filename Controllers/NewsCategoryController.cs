@@ -1,51 +1,51 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using ESAPAPI.Data;
 using ESAPAPI.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ESAPAPI.Controllers
 {
     [ApiController]
     [Route("[controller]/[action]")]
-    public class NewsCategoryController : ControllerBase
+    [Route("api/v1/[controller]/[action]")]
+    public class NewsCategoryController(AppDbContext context) : ControllerBase
     {
-        private readonly AppDbContext _context;
-
-        public NewsCategoryController(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        // GET: NewsCategory/GetAll
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
-            var data = await _context.NewsCategories
-                .AsNoTracking()
-                .ToListAsync();
+            var categories = await context.NewsCategories.AsNoTracking()
+                .Select(category => new NewsCategoryResponse(category.Id, category.Name, category.Description))
+                .ToListAsync(cancellationToken);
 
-            return Ok(new
-            {
-                status = 200,
-                data = data
-            });
+            return Ok(categories);
         }
 
-        // POST: NewsCategory/Create
         [HttpPost]
-        public async Task<IActionResult> Create(
-            [FromBody] NewsCategory model)
+        public async Task<IActionResult> Create(CreateNewsCategoryRequest request, CancellationToken cancellationToken)
         {
-            _context.NewsCategories.Add(model);
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new
+            var category = new NewsCategory
             {
-                status = 200,
-                message = "Insert Success",
-                data = model
-            });
+                Name = request.Name.Trim(),
+                Description = request.Description
+            };
+
+            context.NewsCategories.Add(category);
+            await context.SaveChangesAsync(cancellationToken);
+
+            return StatusCode(StatusCodes.Status201Created,
+                new NewsCategoryResponse(category.Id, category.Name, category.Description));
         }
+
+        public sealed class CreateNewsCategoryRequest
+        {
+            [Required, MaxLength(100)]
+            public string Name { get; init; } = "";
+
+            [MaxLength(500)]
+            public string? Description { get; init; }
+        }
+
+        public sealed record NewsCategoryResponse(int Id, string Name, string? Description);
     }
 }

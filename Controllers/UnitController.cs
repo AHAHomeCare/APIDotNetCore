@@ -1,9 +1,11 @@
+using ESAPAPI.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ESAPAPI.Controllers
 {
     [ApiController]
     [Route("[controller]/[action]")]
+    [Route("api/v1/[controller]/[action]")]
     public class UnitController(IConfiguration configuration) : ControllerBase
     {
         [HttpGet]
@@ -12,10 +14,10 @@ namespace ESAPAPI.Controllers
             var name = configuration["Unit:Name"];
             if (string.IsNullOrWhiteSpace(name))
             {
-                return NotFound(new { status = 404, message = "Unit information is unavailable" });
+                return NotFound(new ApiErrorDetail("unit_information_unavailable", "Unit information is unavailable"));
             }
 
-            return Ok(new { status = 200, data = new { name } });
+            return Ok(new { name });
         }
     }
 }

@@ -1,3 +1,4 @@
+using ESAPAPI.Contracts;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
@@ -16,6 +17,7 @@ namespace ESAPAPI.Controllers;
 
 [ApiController]
 [Route("[controller]/[action]")]
+[Route("api/v1/[controller]/[action]")]
 [RequireHttps]
 [EnableRateLimiting("account")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -31,7 +33,7 @@ public sealed class AccountController(
         var normalizedEmail = email.ToUpperInvariant();
         if (normalizedEmail.Length > 254)
         {
-            return BadRequest(new { status = 400, message = "Invalid email address" });
+            return BadRequest(new ApiErrorDetail("invalid_email", "Invalid email address"));
         }
 
         var account = new UserAccount { Email = email, NormalizedEmail = normalizedEmail };
@@ -43,14 +45,11 @@ public sealed class AccountController(
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            return Conflict(new { status = 409, message = "Email already registered" });
+            return Conflict(new ApiErrorDetail("email_already_registered", "Email already registered"));
         }
 
-        return StatusCode(StatusCodes.Status201Created, new
-        {
-            status = 201,
-            data = new { account.Id, account.Email }
-        });
+        return StatusCode(StatusCodes.Status201Created, ApiResponse.Succeeded(
+            StatusCodes.Status201Created, new { account.Id, account.Email }, "Account registered."));
     }
 
     [AllowAnonymous]
@@ -64,13 +63,13 @@ public sealed class AccountController(
         if (account is null)
         {
             passwordHasher.HashPassword(new UserAccount(), request.Password);
-            return Unauthorized(new { status = 401, message = "Invalid email or password" });
+            return Unauthorized(new ApiErrorDetail("invalid_credentials", "Invalid email or password"));
         }
 
         if (passwordHasher.VerifyHashedPassword(account, account.PasswordHash, request.Password)
             == PasswordVerificationResult.Failed)
         {
-            return Unauthorized(new { status = 401, message = "Invalid email or password" });
+            return Unauthorized(new ApiErrorDetail("invalid_credentials", "Invalid email or password"));
         }
 
         Claim[] claims =
@@ -101,12 +100,12 @@ public sealed class AccountController(
         if (passwordHasher.VerifyHashedPassword(account, account.PasswordHash, request.CurrentPassword)
             == PasswordVerificationResult.Failed)
         {
-            return BadRequest(new { status = 400, message = "Invalid current password" });
+            return BadRequest(new ApiErrorDetail("invalid_current_password", "Invalid current password"));
         }
 
         if (request.CurrentPassword == request.NewPassword)
         {
-            return BadRequest(new { status = 400, message = "New password must differ from the current password" });
+            return BadRequest(new ApiErrorDetail("unchanged_password", "New password must differ from the current password"));
         }
 
         account.PasswordHash = passwordHasher.HashPassword(account, request.NewPassword);
@@ -120,7 +119,7 @@ public sealed class AccountController(
             return Unauthorized();
         }
 
-        return NoContent();
+        return Ok(ApiResponse.Succeeded(StatusCodes.Status200OK, null, "Password changed."));
     }
 
     public sealed class CredentialsRequest

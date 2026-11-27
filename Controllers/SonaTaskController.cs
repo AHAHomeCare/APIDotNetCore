@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ESAPAPI.Contracts;
 using ESAPAPI.Data;
 using ESAPAPI.Models;
 
@@ -9,6 +11,7 @@ namespace ESAPAPI.Controllers
 {
     [ApiController]
     [Route("[controller]/[action]")]
+    [Route("api/v1/[controller]/[action]")]
     public class SonaTaskController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -21,48 +24,43 @@ namespace ESAPAPI.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var data = await _context.SonaTasks.AsNoTracking().ToListAsync();
-            return Ok(new { status = 200, data });
+            var data = await _context.SonaTasks.AsNoTracking()
+                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0))
+                .ToListAsync();
+            return Ok(data);
         }
 
         [HttpGet]
         public async Task<IActionResult> GetTaskByStatus(
-            [FromQuery] bool? isDone, [FromQuery, Range(0, 1)] int? status)
+            [FromQuery, Required, Range(0, 1)] int? status)
         {
-            if (!TryResolveStatus(isDone, status, out var completed))
-            {
-                return InvalidTaskStatus();
-            }
+            var completed = status == 1;
 
             var data = await _context.SonaTasks.AsNoTracking()
                 .Where(task => task.IsDone == completed)
+                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0))
                 .ToListAsync();
 
-            return Ok(new { status = 200, data });
+            return Ok(data);
         }
 
-        [HttpPatch("{id:int}")]
+        [HttpPost("{id:int}")]
         public async Task<IActionResult> UpdateStatusTask(int id, [FromBody] UpdateTaskStatusRequest request)
         {
-            if (!TryResolveStatus(request.IsDone, request.Status, out var completed))
-            {
-                return InvalidTaskStatus();
-            }
-
             var task = await _context.SonaTasks.FindAsync(id);
             if (task is null)
             {
                 return TaskNotFound();
             }
 
-            task.IsDone = completed;
+            task.IsDone = request.Status == 1;
             _context.Entry(task).Property(item => item.IsDone).IsModified = true;
             return await SaveTaskUpdate(task);
         }
 
         [Authorize]
         [RequireHttps]
-        [HttpPut("{id:int}")]
+        [HttpPost("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] CreateTaskRequest request)
         {
             var task = await _context.SonaTasks.FindAsync(id);
@@ -80,7 +78,7 @@ namespace ESAPAPI.Controllers
 
         [Authorize]
         [RequireHttps]
-        [HttpDelete("{id:int}")]
+        [HttpPost("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
             var deleted = await _context.SonaTasks
@@ -92,7 +90,7 @@ namespace ESAPAPI.Controllers
                 return TaskNotFound();
             }
 
-            return NoContent();
+            return Ok(ApiResponse.Succeeded(StatusCodes.Status200OK, null, "Task deleted."));
         }
 
         private async Task<IActionResult> SaveTaskUpdate(SonaTask task)
@@ -106,24 +104,15 @@ namespace ESAPAPI.Controllers
                 return TaskNotFound();
             }
 
-            return Ok(new { status = 200, data = task });
+            return Ok(TaskResponse.From(task));
         }
 
         private NotFoundObjectResult TaskNotFound() =>
-            NotFound(new { status = 404, message = "Task not found" });
-
-        private BadRequestObjectResult InvalidTaskStatus() =>
-            BadRequest(new { status = 400, message = "Use status 0 or 1, or provide the matching isDone value." });
-
-        private static bool TryResolveStatus(bool? isDone, int? status, out bool completed)
-        {
-            completed = status.HasValue ? status == 1 : isDone.GetValueOrDefault();
-            return (isDone.HasValue || status.HasValue) &&
-                (!isDone.HasValue || isDone.Value == completed);
-        }
+            NotFound(new ApiErrorDetail("task_not_found", "Task not found"));
 
         [HttpPost]
         [HttpPost("~/SonaTask/Create")]
+        [HttpPost("~/api/v1/SonaTask/Create")]
         public async Task<IActionResult> CreateTask([FromBody] CreateTaskRequest request)
         {
             var task = new SonaTask
@@ -135,7 +124,7 @@ namespace ESAPAPI.Controllers
             _context.SonaTasks.Add(task);
             await _context.SaveChangesAsync();
 
-            return Ok(new { status = 200, message = "Insert Success", data = task });
+            return Ok(TaskResponse.From(task));
         }
 
         public sealed class CreateTaskRequest
@@ -149,10 +138,15 @@ namespace ESAPAPI.Controllers
 
         public sealed class UpdateTaskStatusRequest
         {
-            public bool? IsDone { get; init; }
-
-            [Range(0, 1)]
+            [Required, Range(0, 1)]
+            [JsonNumberHandling(JsonNumberHandling.Strict)]
             public int? Status { get; init; }
+        }
+
+        public sealed record TaskResponse(int Id, string Name, string? Description, int Status)
+        {
+            public static TaskResponse From(SonaTask task) =>
+                new(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0);
         }
     }
 }

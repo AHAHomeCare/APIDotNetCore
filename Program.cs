@@ -1,4 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using ESAPAPI.Contracts;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using ESAPAPI.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using ESAPAPI.Models;
@@ -20,7 +24,20 @@ if (builder.Environment.IsDevelopment())
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<ApiResponseFilter>();
+    options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider());
+})
+.AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+});
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new AccessTokenResponseConverter()));
 builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme)
     .AddBearerToken(options => options.BearerTokenExpiration = TimeSpan.FromHours(1));
 builder.Services.AddAuthorization();
@@ -55,6 +72,26 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    await context.Response.WriteAsJsonAsync(ApiResponse.Failed(500, ApiErrorDetail.FromStatus(500)));
+}));
+app.UseStatusCodePages(context =>
+{
+    var response = context.HttpContext.Response;
+    return response.WriteAsJsonAsync(ApiResponse.Failed(response.StatusCode, ApiErrorDetail.FromStatus(response.StatusCode)));
+});
+app.Use(async (context, next) =>
+{
+    await next(context);
+    var response = context.Response;
+    if (!response.HasStarted && response.StatusCode is 307 or 308)
+    {
+        await response.WriteAsJsonAsync(ApiResponse.Failed(
+            response.StatusCode, ApiErrorDetail.FromStatus(response.StatusCode)));
+    }
+});
 app.UseHttpsRedirection();
 
 app.UseRouting();
