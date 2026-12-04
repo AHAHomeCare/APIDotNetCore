@@ -18,6 +18,7 @@ public sealed class PersonalTaskController(AppDbContext context) : ControllerBas
         Ok(await ReadTasks(context.PersonalTasks, cancellationToken));
 
     [HttpGet]
+    [HttpGet("~/api/v1/PersonalTask/GetByStatus")]
     public async Task<IActionResult> GetTaskByStatus(
         [FromQuery, Required, Range(0, 1)] int? status,
         CancellationToken cancellationToken) =>
@@ -41,6 +42,7 @@ public sealed class PersonalTaskController(AppDbContext context) : ControllerBas
     }
 
     [HttpPost]
+    [HttpPost("~/api/v1/PersonalTask/UpdateStatus")]
     public async Task<IActionResult> UpdateStatusTask(SonaTaskController.UpdateTaskStatusRequest request, CancellationToken cancellationToken)
     {
         var task = await context.PersonalTasks.FindAsync([request.Id], cancellationToken);
@@ -56,6 +58,7 @@ public sealed class PersonalTaskController(AppDbContext context) : ControllerBas
 
     [Authorize, RequireHttps]
     [HttpPost]
+    [HttpPost("~/api/v1/PersonalTask/Update")]
     public async Task<IActionResult> UpdateTask(DetailsWithIdRequest request, CancellationToken cancellationToken)
     {
         var task = await context.PersonalTasks.FindAsync([request.Id], cancellationToken);
