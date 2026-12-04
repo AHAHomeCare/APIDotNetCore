@@ -37,13 +37,25 @@ Các mã thường gặp gồm `400` dữ liệu không hợp lệ, `401` sai th
 | `GET /SonaTask/GetAll` | Không | Không |
 | `GET /SonaTask/GetTaskByStatus?status=0` | Query `status=0` hoặc `status=1` | Không |
 | `POST /SonaTask/CreateTask` | JSON `name`, `description` | Không |
-| `POST /SonaTask/UpdateStatusTask/{id}` | JSON `{"status":1}` | Không |
-| `POST /SonaTask/Update/{id}` | JSON `name`, `description` | Có |
-| `POST /SonaTask/Delete/{id}` | ID trên URL | Có |
+| `POST /SonaTask/UpdateStatusTask` | JSON `{"id":7,"status":1}` | Không |
+| `POST /SonaTask/Update` | JSON `id`, `name`, `description` | Có |
+| `POST /SonaTask/Delete` | JSON `{"id":7}` | Có |
 
-`POST /SonaTask/Create` là đường dẫn bổ sung cho thao tác tạo. Tên task bắt buộc, tối đa 100 ký tự. Mô tả có thể bỏ qua hoặc đặt `null`, tối đa 500 ký tự. Thay `{id}` bằng ID thật từ `data.id` của bản ghi vừa tạo. Tất cả thao tác task thành công trả `200`.
+`POST /SonaTask/Create` là đường dẫn bổ sung cho thao tác tạo. Tên task bắt buộc, tối đa 100 ký tự. Mô tả có thể bỏ qua hoặc đặt `null`, tối đa 500 ký tự. Gửi ID thật từ `data.id` trong trường `id` của JSON. Tất cả thao tác task thành công trả `200`.
 
 Task mới có `status: 0` (chưa thực hiện). Giá trị `1` là đã hoàn thành. Gửi số nguyên trong JSON. API sửa chỉ cập nhật tên và mô tả. Dùng API cập nhật trạng thái riêng khi cần đổi trạng thái.
+
+## Personal Task
+
+| Phương thức và đường dẫn | Dữ liệu gửi | Bearer |
+| --- | --- | --- |
+| `GET /PersonalTask/GetAll` | Không | Không |
+| `GET /PersonalTask/GetTaskByStatus?status=0` | Query `status=0` hoặc `status=1` | Không |
+| `POST /PersonalTask/Create` | JSON `name`, `description`, `createdBy` | Không |
+| `POST /PersonalTask/UpdateStatusTask` | JSON `{"id":7,"status":1}` | Không |
+| `POST /PersonalTask/UpdateTask` | JSON `id`, `name`, `description` | Có |
+
+`/Personal` và `/PersonalTask` dùng cùng hợp đồng. Có thể tạo bằng `Create` hoặc `CreateTask`. `createdBy` là tên người lập do biểu mẫu gửi và có thể để trống. Máy chủ ghi `createdAt` khi tạo.
 
 ## Ngày tạo và ngày cập nhật
 

@@ -48,10 +48,10 @@ namespace ESAPAPI.Controllers
             return Ok(data);
         }
 
-        [HttpPost("{id:int}")]
-        public async Task<IActionResult> UpdateStatusTask(int id, [FromBody] UpdateTaskStatusRequest request)
+        [HttpPost]
+        public async Task<IActionResult> UpdateStatusTask([FromBody] UpdateTaskStatusRequest request)
         {
-            var task = await _context.SonaTasks.FindAsync(id);
+            var task = await _context.SonaTasks.FindAsync(request.Id);
             if (task is null)
             {
                 return TaskNotFound();
@@ -64,10 +64,10 @@ namespace ESAPAPI.Controllers
 
         [Authorize]
         [RequireHttps]
-        [HttpPost("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] CreateTaskRequest request)
+        [HttpPost]
+        public async Task<IActionResult> Update([FromBody] UpdateTaskRequest request)
         {
-            var task = await _context.SonaTasks.FindAsync(id);
+            var task = await _context.SonaTasks.FindAsync(request.Id);
             if (task is null)
             {
                 return TaskNotFound();
@@ -82,11 +82,11 @@ namespace ESAPAPI.Controllers
 
         [Authorize]
         [RequireHttps]
-        [HttpPost("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        [HttpPost]
+        public async Task<IActionResult> Delete([FromBody] TaskIdRequest request)
         {
             var deleted = await _context.SonaTasks
-                .Where(task => task.Id == id)
+                .Where(task => task.Id == request.Id)
                 .ExecuteDeleteAsync();
 
             if (deleted == 0)
@@ -134,7 +134,7 @@ namespace ESAPAPI.Controllers
             return Ok(TaskResponse.From(task));
         }
 
-        public sealed class CreateTaskRequest
+        public class CreateTaskRequest
         {
             [Required, MaxLength(100)]
             public string Name { get; init; } = "";
@@ -143,7 +143,19 @@ namespace ESAPAPI.Controllers
             public string? Description { get; init; }
         }
 
-        public sealed class UpdateTaskStatusRequest
+        public sealed class UpdateTaskRequest : CreateTaskRequest
+        {
+            [Range(1, int.MaxValue)]
+            public int Id { get; init; }
+        }
+
+        public class TaskIdRequest
+        {
+            [Range(1, int.MaxValue)]
+            public int Id { get; init; }
+        }
+
+        public sealed class UpdateTaskStatusRequest : TaskIdRequest
         {
             [Required, Range(0, 1)]
             [JsonNumberHandling(JsonNumberHandling.Strict)]

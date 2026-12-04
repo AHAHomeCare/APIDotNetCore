@@ -16,6 +16,7 @@ namespace ESAPAPI.Data
         public DbSet<News> News => Set<News>();
 
         public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+        public DbSet<PersonalTask> PersonalTasks => Set<PersonalTask>();
         public DbSet<SonaTask> SonaTasks
             { get; set; }
     }
