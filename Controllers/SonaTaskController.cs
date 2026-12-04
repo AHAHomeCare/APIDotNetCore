@@ -25,7 +25,9 @@ namespace ESAPAPI.Controllers
         public async Task<IActionResult> GetAll()
         {
             var data = await _context.SonaTasks.AsNoTracking()
-                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0))
+                .OrderByDescending(task => task.UpdatedAt ?? task.CreatedAt)
+                .ThenByDescending(task => task.Id)
+                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0, task.CreatedAt, task.UpdatedAt))
                 .ToListAsync();
             return Ok(data);
         }
@@ -38,7 +40,9 @@ namespace ESAPAPI.Controllers
 
             var data = await _context.SonaTasks.AsNoTracking()
                 .Where(task => task.IsDone == completed)
-                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0))
+                .OrderByDescending(task => task.UpdatedAt ?? task.CreatedAt)
+                .ThenByDescending(task => task.Id)
+                .Select(task => new TaskResponse(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0, task.CreatedAt, task.UpdatedAt))
                 .ToListAsync();
 
             return Ok(data);
@@ -95,6 +99,8 @@ namespace ESAPAPI.Controllers
 
         private async Task<IActionResult> SaveTaskUpdate(SonaTask task)
         {
+            task.UpdatedAt = DateTimeOffset.UtcNow;
+
             try
             {
                 await _context.SaveChangesAsync();
@@ -117,6 +123,7 @@ namespace ESAPAPI.Controllers
         {
             var task = new SonaTask
             {
+                CreatedAt = DateTimeOffset.UtcNow,
                 Name = request.Name.Trim(),
                 Description = request.Description
             };
@@ -143,10 +150,10 @@ namespace ESAPAPI.Controllers
             public int? Status { get; init; }
         }
 
-        public sealed record TaskResponse(int Id, string Name, string? Description, int Status)
+        public sealed record TaskResponse(int Id, string Name, string? Description, int Status, DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt)
         {
             public static TaskResponse From(SonaTask task) =>
-                new(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0);
+                new(task.Id, task.Name, task.Description, task.IsDone ? 1 : 0, task.CreatedAt, task.UpdatedAt);
         }
     }
 }

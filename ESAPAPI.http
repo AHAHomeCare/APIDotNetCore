@@ -4,3 +4,14 @@ GET {{ESAPAPI_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Đăng ký tài khoản trên Somee qua HTTPS
+### Thay email và mật khẩu mẫu trước khi gửi. Thành công trả HTTP 201.
+POST https://sona.somee.com/api/v1/Account/Register
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "new-user@example.test",
+  "password": "<nhập mật khẩu mới>"
+}

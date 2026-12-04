@@ -14,5 +14,8 @@ namespace ESAPAPI.Models
         public string? Description { get; set; }
          [MaxLength(5000)]
         public string? Content { get; set; }
+
+        public DateTimeOffset? CreatedAt { get; set; }
+        public DateTimeOffset? UpdatedAt { get; set; }
     }
 }

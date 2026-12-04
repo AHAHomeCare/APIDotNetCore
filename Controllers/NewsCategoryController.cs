@@ -15,7 +15,9 @@ namespace ESAPAPI.Controllers
         public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
         {
             var categories = await context.NewsCategories.AsNoTracking()
-                .Select(category => new NewsCategoryResponse(category.Id, category.Name, category.Description))
+                .OrderByDescending(category => category.UpdatedAt ?? category.CreatedAt)
+                .ThenByDescending(category => category.Id)
+                .Select(category => new NewsCategoryResponse(category.Id, category.Name, category.Description, category.CreatedAt, category.UpdatedAt))
                 .ToListAsync(cancellationToken);
 
             return Ok(categories);
@@ -26,6 +28,7 @@ namespace ESAPAPI.Controllers
         {
             var category = new NewsCategory
             {
+                CreatedAt = DateTimeOffset.UtcNow,
                 Name = request.Name.Trim(),
                 Description = request.Description
             };
@@ -34,7 +37,7 @@ namespace ESAPAPI.Controllers
             await context.SaveChangesAsync(cancellationToken);
 
             return StatusCode(StatusCodes.Status201Created,
-                new NewsCategoryResponse(category.Id, category.Name, category.Description));
+                new NewsCategoryResponse(category.Id, category.Name, category.Description, category.CreatedAt, category.UpdatedAt));
         }
 
         public sealed class CreateNewsCategoryRequest
@@ -46,6 +49,6 @@ namespace ESAPAPI.Controllers
             public string? Description { get; init; }
         }
 
-        public sealed record NewsCategoryResponse(int Id, string Name, string? Description);
+        public sealed record NewsCategoryResponse(int Id, string Name, string? Description, DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt);
     }
 }
